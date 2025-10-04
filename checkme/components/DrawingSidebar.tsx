@@ -138,6 +138,12 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
 
   const handleDeleteLayer = (layerId: string) => {
     if (layers.length <= 1) return; // Keep at least one layer
+    
+    // Remove Fabric objects associated with this layer
+    if ((window as any).drawingCanvas?.deleteLayerObjects) {
+      (window as any).drawingCanvas.deleteLayerObjects(layerId);
+    }
+    
     const newLayers = layers.filter(l => l.id !== layerId);
     onLayersChange(newLayers);
     if (currentLayer === layerId) {
@@ -212,8 +218,8 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
   };
 
   const handleAddSticker = (emoji: string) => {
-    if ((window as any).drawingCanvas?.addText) {
-      (window as any).drawingCanvas.addText(emoji);
+    if ((window as any).drawingCanvas?.addSticker) {
+      (window as any).drawingCanvas.addSticker(emoji);
     }
   };
 

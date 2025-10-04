@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Canvas, FabricObject, PencilBrush, CircleBrush, SprayBrush, PatternBrush, Rect, Circle, Triangle, Line, IText } from 'fabric';
+import { Canvas, FabricObject, PencilBrush, CircleBrush, SprayBrush, PatternBrush, EraserBrush, Rect, Circle, Triangle, Line, IText, FabricImage } from 'fabric';
 
 export interface Layer {
   id: string;
@@ -100,8 +100,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           brush = new CircleBrush(canvas);
           break;
         case 'eraser':
-          brush = new PencilBrush(canvas);
-          brush.color = '#ffffff'; // Eraser uses white
+          brush = new EraserBrush(canvas);
           break;
         case 'spray':
           brush = new SprayBrush(canvas);
@@ -114,7 +113,9 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
       }
 
       brush.width = currentTool.size;
-      brush.color = currentTool.type === 'eraser' ? '#ffffff' : currentTool.color;
+      if (currentTool.type !== 'eraser') {
+        brush.color = currentTool.color;
+      }
       
       canvas.freeDrawingBrush = brush;
     } 
@@ -123,7 +124,16 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
       canvas.isDrawingMode = false;
       canvas.selection = true;
     }
-    // Handle shape tools
+    // Handle fill tool
+    else if (currentTool.type === 'fill') {
+      canvas.isDrawingMode = false;
+      canvas.selection = false;
+      // Fill the background immediately when fill tool is selected
+      canvas.backgroundColor = currentTool.color;
+      canvas.renderAll();
+      saveToHistory(canvas);
+    }
+    // Handle shape and text tools
     else {
       canvas.isDrawingMode = false;
       canvas.selection = false;
@@ -347,17 +357,54 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           top: 100,
           fill: currentTool.color,
           fontSize: currentTool.size * 4,
-          layerId: currentLayer
+          layerId: currentLayer,
+          editable: true
         } as any);
 
         canvas.add(textObj);
         canvas.setActiveObject(textObj);
+        textObj.enterEditing();
+        saveToHistory(canvas);
+      },
+      addSticker: (emoji: string) => {
+        const canvas = fabricCanvasRef.current;
+        if (!canvas) return;
+
+        // Create sticker as a non-editable text object with special styling
+        const stickerObj = new IText(emoji, {
+          left: 100,
+          top: 100,
+          fontSize: 80,
+          layerId: currentLayer,
+          editable: false,
+          selectable: true,
+          hasControls: true,
+          hasBorders: true,
+          lockScalingFlip: true
+        } as any);
+
+        canvas.add(stickerObj);
+        canvas.setActiveObject(stickerObj);
         saveToHistory(canvas);
       },
       fillBackground: (color: string) => {
         const canvas = fabricCanvasRef.current;
         if (!canvas) return;
         canvas.backgroundColor = color;
+        canvas.renderAll();
+        saveToHistory(canvas);
+      },
+      deleteLayerObjects: (layerId: string) => {
+        const canvas = fabricCanvasRef.current;
+        if (!canvas) return;
+        
+        const objects = canvas.getObjects();
+        const objectsToRemove = objects.filter((obj: any) => obj.layerId === layerId);
+        
+        objectsToRemove.forEach(obj => {
+          canvas.remove(obj);
+        });
+        
         canvas.renderAll();
         saveToHistory(canvas);
       }
