@@ -1,0 +1,394 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Canvas, FabricObject, PencilBrush, CircleBrush, SprayBrush, PatternBrush } from 'fabric';
+
+export interface Layer {
+  id: string;
+  name: string;
+  visible: boolean;
+  locked: boolean;
+  opacity: number;
+  objects: FabricObject[];
+}
+
+export interface DrawingTool {
+  type: 'pencil' | 'brush' | 'eraser' | 'spray' | 'pattern' | 'select' | 'rect' | 'circle' | 'triangle' | 'line' | 'text' | 'fill';
+  color: string;
+  size: number;
+  opacity: number;
+}
+
+interface DrawingCanvasProps {
+  currentTool: DrawingTool;
+  currentLayer: string;
+  layers: Layer[];
+  onLayersChange: (layers: Layer[]) => void;
+  onHistoryChange: (canUndo: boolean, canRedo: boolean) => void;
+}
+
+export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
+  currentTool,
+  currentLayer,
+  layers,
+  onLayersChange,
+  onHistoryChange
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fabricCanvasRef = useRef<Canvas | null>(null);
+  const [history, setHistory] = useState<string[]>([]);
+  const [historyStep, setHistoryStep] = useState(-1);
+  const isDrawing = useRef(false);
+  const drawingShape = useRef<FabricObject | null>(null);
+
+  // Initialize Fabric canvas
+  useEffect(() => {
+    if (!canvasRef.current) return;
+
+    const fabricCanvas = new Canvas(canvasRef.current, {
+      width: window.innerWidth - 300, // Account for sidebar
+      height: window.innerHeight - 100,
+      backgroundColor: '#ffffff',
+      isDrawingMode: false,
+      selection: currentTool.type === 'select',
+      preserveObjectStacking: true
+    });
+
+    fabricCanvasRef.current = fabricCanvas;
+
+    // Handle window resize
+    const handleResize = () => {
+      fabricCanvas.setDimensions({
+        width: window.innerWidth - 300,
+        height: window.innerHeight - 100
+      });
+      fabricCanvas.renderAll();
+    };
+
+    window.addEventListener('resize', handleResize);
+
+    // Save initial state
+    saveToHistory(fabricCanvas);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      fabricCanvas.dispose();
+    };
+  }, []);
+
+  // Update tool settings
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+
+    const layer = layers.find(l => l.id === currentLayer);
+    if (layer?.locked) {
+      canvas.isDrawingMode = false;
+      canvas.selection = false;
+      return;
+    }
+
+    // Handle drawing tools
+    if (['pencil', 'brush', 'eraser', 'spray', 'pattern'].includes(currentTool.type)) {
+      canvas.isDrawingMode = true;
+      canvas.selection = false;
+
+      let brush;
+      switch (currentTool.type) {
+        case 'pencil':
+          brush = new PencilBrush(canvas);
+          break;
+        case 'brush':
+          brush = new CircleBrush(canvas);
+          break;
+        case 'eraser':
+          brush = new PencilBrush(canvas);
+          brush.color = '#ffffff'; // Eraser uses white
+          break;
+        case 'spray':
+          brush = new SprayBrush(canvas);
+          break;
+        case 'pattern':
+          brush = new PatternBrush(canvas);
+          break;
+        default:
+          brush = new PencilBrush(canvas);
+      }
+
+      brush.width = currentTool.size;
+      brush.color = currentTool.type === 'eraser' ? '#ffffff' : currentTool.color;
+      
+      canvas.freeDrawingBrush = brush;
+    } 
+    // Handle selection tool
+    else if (currentTool.type === 'select') {
+      canvas.isDrawingMode = false;
+      canvas.selection = true;
+    }
+    // Handle shape tools
+    else {
+      canvas.isDrawingMode = false;
+      canvas.selection = false;
+    }
+  }, [currentTool, currentLayer, layers]);
+
+  // Handle shape drawing
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+
+    const handleMouseDown = (e: any) => {
+      if (!['rect', 'circle', 'triangle', 'line'].includes(currentTool.type)) return;
+      
+      const layer = layers.find(l => l.id === currentLayer);
+      if (layer?.locked) return;
+
+      isDrawing.current = true;
+      const pointer = canvas.getPointer(e.e);
+      const { x, y } = pointer;
+
+      const commonProps = {
+        left: x,
+        top: y,
+        fill: currentTool.type === 'line' ? 'transparent' : currentTool.color,
+        stroke: currentTool.color,
+        strokeWidth: currentTool.size,
+        opacity: currentTool.opacity,
+        selectable: false
+      };
+
+      let shape: FabricObject | null = null;
+
+      switch (currentTool.type) {
+        case 'rect':
+          const { Rect } = require('fabric');
+          shape = new Rect({
+            ...commonProps,
+            width: 0,
+            height: 0
+          });
+          break;
+        case 'circle':
+          const { Circle } = require('fabric');
+          shape = new Circle({
+            ...commonProps,
+            radius: 0
+          });
+          break;
+        case 'triangle':
+          const { Triangle } = require('fabric');
+          shape = new Triangle({
+            ...commonProps,
+            width: 0,
+            height: 0
+          });
+          break;
+        case 'line':
+          const { Line } = require('fabric');
+          shape = new Line([x, y, x, y], {
+            ...commonProps,
+            fill: undefined
+          });
+          break;
+      }
+
+      if (shape) {
+        drawingShape.current = shape;
+        canvas.add(shape);
+        canvas.renderAll();
+      }
+    };
+
+    const handleMouseMove = (e: any) => {
+      if (!isDrawing.current || !drawingShape.current) return;
+
+      const pointer = canvas.getPointer(e.e);
+      const shape = drawingShape.current;
+      const startX = shape.left || 0;
+      const startY = shape.top || 0;
+
+      if (currentTool.type === 'rect') {
+        shape.set({
+          width: Math.abs(pointer.x - startX),
+          height: Math.abs(pointer.y - startY),
+          left: Math.min(startX, pointer.x),
+          top: Math.min(startY, pointer.y)
+        });
+      } else if (currentTool.type === 'circle') {
+        const radius = Math.sqrt(
+          Math.pow(pointer.x - startX, 2) + Math.pow(pointer.y - startY, 2)
+        ) / 2;
+        shape.set({ radius });
+      } else if (currentTool.type === 'triangle') {
+        shape.set({
+          width: Math.abs(pointer.x - startX),
+          height: Math.abs(pointer.y - startY),
+          left: Math.min(startX, pointer.x),
+          top: Math.min(startY, pointer.y)
+        });
+      } else if (currentTool.type === 'line' && shape.type === 'line') {
+        (shape as any).set({ x2: pointer.x, y2: pointer.y });
+      }
+
+      canvas.renderAll();
+    };
+
+    const handleMouseUp = () => {
+      if (isDrawing.current && drawingShape.current) {
+        drawingShape.current.set({ selectable: true });
+        saveToHistory(canvas);
+      }
+      isDrawing.current = false;
+      drawingShape.current = null;
+    };
+
+    canvas.on('mouse:down', handleMouseDown);
+    canvas.on('mouse:move', handleMouseMove);
+    canvas.on('mouse:up', handleMouseUp);
+
+    return () => {
+      canvas.off('mouse:down', handleMouseDown);
+      canvas.off('mouse:move', handleMouseMove);
+      canvas.off('mouse:up', handleMouseUp);
+    };
+  }, [currentTool, currentLayer, layers]);
+
+  // Handle path created (for drawing tools)
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+
+    const handlePathCreated = () => {
+      saveToHistory(canvas);
+    };
+
+    canvas.on('path:created', handlePathCreated);
+
+    return () => {
+      canvas.off('path:created', handlePathCreated);
+    };
+  }, []);
+
+  // Update layer visibility and opacity
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+
+    const objects = canvas.getObjects();
+    
+    layers.forEach((layer, index) => {
+      const layerObjects = objects.filter((obj: any) => obj.layerId === layer.id);
+      layerObjects.forEach(obj => {
+        obj.set({
+          visible: layer.visible,
+          opacity: layer.opacity,
+          selectable: !layer.locked && currentTool.type === 'select'
+        });
+      });
+    });
+
+    canvas.renderAll();
+  }, [layers, currentTool]);
+
+  const saveToHistory = (canvas: Canvas) => {
+    const json = JSON.stringify(canvas.toJSON(['layerId']));
+    const newHistory = history.slice(0, historyStep + 1);
+    newHistory.push(json);
+    setHistory(newHistory);
+    setHistoryStep(newHistory.length - 1);
+    onHistoryChange(true, false);
+  };
+
+  // Expose undo/redo functions
+  useEffect(() => {
+    (window as any).drawingCanvas = {
+      undo: () => {
+        if (historyStep > 0) {
+          const canvas = fabricCanvasRef.current;
+          if (!canvas) return;
+          
+          const previousState = history[historyStep - 1];
+          canvas.loadFromJSON(previousState, () => {
+            canvas.renderAll();
+            setHistoryStep(historyStep - 1);
+            onHistoryChange(historyStep - 1 > 0, true);
+          });
+        }
+      },
+      redo: () => {
+        if (historyStep < history.length - 1) {
+          const canvas = fabricCanvasRef.current;
+          if (!canvas) return;
+          
+          const nextState = history[historyStep + 1];
+          canvas.loadFromJSON(nextState, () => {
+            canvas.renderAll();
+            setHistoryStep(historyStep + 1);
+            onHistoryChange(true, historyStep + 1 < history.length - 1);
+          });
+        }
+      },
+      clear: () => {
+        const canvas = fabricCanvasRef.current;
+        if (!canvas) return;
+        canvas.clear();
+        canvas.backgroundColor = '#ffffff';
+        saveToHistory(canvas);
+      },
+      export: () => {
+        const canvas = fabricCanvasRef.current;
+        if (!canvas) return null;
+        return canvas.toDataURL({
+          format: 'png',
+          quality: 1
+        });
+      },
+      addText: (text: string) => {
+        const canvas = fabricCanvasRef.current;
+        if (!canvas) return;
+
+        const { IText } = require('fabric');
+        const textObj = new IText(text, {
+          left: 100,
+          top: 100,
+          fill: currentTool.color,
+          fontSize: currentTool.size * 4,
+          layerId: currentLayer
+        });
+
+        canvas.add(textObj);
+        canvas.setActiveObject(textObj);
+        saveToHistory(canvas);
+      },
+      fillBackground: (color: string) => {
+        const canvas = fabricCanvasRef.current;
+        if (!canvas) return;
+        canvas.backgroundColor = color;
+        canvas.renderAll();
+        saveToHistory(canvas);
+      }
+    };
+  }, [history, historyStep, currentTool, currentLayer]);
+
+  // Tag new objects with current layer
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+
+    const handleObjectAdded = (e: any) => {
+      if (e.target && !e.target.layerId) {
+        e.target.layerId = currentLayer;
+      }
+    };
+
+    canvas.on('object:added', handleObjectAdded);
+
+    return () => {
+      canvas.off('object:added', handleObjectAdded);
+    };
+  }, [currentLayer]);
+
+  return (
+    <div className="relative w-full h-full bg-gray-100 flex items-center justify-center">
+      <canvas ref={canvasRef} className="border border-gray-300 shadow-lg" />
+    </div>
+  );
+};
