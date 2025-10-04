@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Canvas, FabricObject, PencilBrush, CircleBrush, SprayBrush, PatternBrush, EraserBrush, Rect, Circle, Triangle, Line, IText, FabricImage } from 'fabric';
+import { Canvas, FabricObject, PencilBrush, CircleBrush, SprayBrush, PatternBrush, Rect, Circle, Triangle, Line, IText, FabricImage, Shadow } from 'fabric';
 
 export interface Layer {
   id: string;
@@ -8,6 +8,7 @@ export interface Layer {
   locked: boolean;
   opacity: number;
   objects: FabricObject[];
+  snapshot?: string; // Base64 image data for layer preview
 }
 
 export interface DrawingTool {
@@ -76,6 +77,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
 
   // Update tool settings
   useEffect(() => {
+    console.log('DrawingCanvas: Tool update effect, currentTool:', currentTool);
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
 
@@ -100,7 +102,8 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           brush = new CircleBrush(canvas);
           break;
         case 'eraser':
-          brush = new EraserBrush(canvas);
+          brush = new PencilBrush(canvas);
+          brush.shadow = null;
           break;
         case 'spray':
           brush = new SprayBrush(canvas);
@@ -112,9 +115,44 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           brush = new PencilBrush(canvas);
       }
 
+      // Apply brush settings
       brush.width = currentTool.size;
-      if (currentTool.type !== 'eraser') {
+      brush.opacity = currentTool.opacity;
+      
+      // Ensure opacity is applied to the brush
+      if (brush.setOpacity) {
+        brush.setOpacity(currentTool.opacity);
+      }
+      
+      if (currentTool.type === 'eraser') {
+        console.log('DrawingCanvas: Setting up eraser brush');
+        // Create a new brush specifically for erasing
+        const eraserBrush = new PencilBrush(canvas);
+        eraserBrush.color = 'rgba(0,0,0,0)'; // Transparent color
+        eraserBrush.globalCompositeOperation = 'destination-out';
+        eraserBrush.shadow = null;
+        eraserBrush.width = currentTool.size;
+        eraserBrush.opacity = 1;
+        
+        // Set the eraser brush as the active brush
+        canvas.freeDrawingBrush = eraserBrush;
+        
+        console.log('DrawingCanvas: Eraser brush set, color:', eraserBrush.color, 'composite:', eraserBrush.globalCompositeOperation);
+      } else {
         brush.color = currentTool.color;
+        brush.globalCompositeOperation = 'source-over';
+        
+        // For brush tool, add shadow for natural brush effect
+        if (currentTool.type === 'brush') {
+          brush.shadow = new Shadow({
+            color: currentTool.color,
+            blur: currentTool.size * 0.8,
+            offsetX: 0,
+            offsetY: 0
+          });
+          // Make brush more like a real brush with variable width
+          brush.width = currentTool.size;
+        }
       }
       
       canvas.freeDrawingBrush = brush;
@@ -128,10 +166,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     else if (currentTool.type === 'fill') {
       canvas.isDrawingMode = false;
       canvas.selection = false;
-      // Fill the background immediately when fill tool is selected
-      canvas.backgroundColor = currentTool.color;
-      canvas.renderAll();
-      saveToHistory(canvas);
+      // Don't fill immediately - let user click to fill
     }
     // Handle shape and text tools
     else {
@@ -146,6 +181,14 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     if (!canvas) return;
 
     const handleMouseDown = (e: any) => {
+      // Handle fill tool
+      if (currentTool.type === 'fill') {
+        canvas.backgroundColor = currentTool.color;
+        canvas.renderAll();
+        saveToHistory(canvas);
+        return;
+      }
+      
       if (!['rect', 'circle', 'triangle', 'line'].includes(currentTool.type)) return;
       
       const layer = layers.find(l => l.id === currentLayer);
@@ -300,12 +343,54 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     newHistory.push(json);
     setHistory(newHistory);
     setHistoryStep(newHistory.length - 1);
-    onHistoryChange(true, false);
+    onHistoryChange(historyStep + 1 > 0, false);
   };
+
+  // Add keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          // Undo
+          if (historyStep > 0) {
+            const canvas = fabricCanvasRef.current;
+            if (!canvas) return;
+            
+            const previousState = history[historyStep - 1];
+            canvas.loadFromJSON(previousState, () => {
+              canvas.renderAll();
+              setHistoryStep(historyStep - 1);
+              onHistoryChange(historyStep - 1 > 0, true);
+            });
+          }
+        } else if (e.key === 'z' && e.shiftKey) {
+          e.preventDefault();
+          // Redo
+          if (historyStep < history.length - 1) {
+            const canvas = fabricCanvasRef.current;
+            if (!canvas) return;
+            
+            const nextState = history[historyStep + 1];
+            canvas.loadFromJSON(nextState, () => {
+              canvas.renderAll();
+              setHistoryStep(historyStep + 1);
+              onHistoryChange(true, historyStep + 1 < history.length - 1);
+            });
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [historyStep, history, onHistoryChange]);
 
   // Expose undo/redo functions
   useEffect(() => {
+    console.log('DrawingCanvas: Exposing functions, canvas:', fabricCanvasRef.current);
     (window as any).drawingCanvas = {
+      canvas: fabricCanvasRef.current,
       undo: () => {
         if (historyStep > 0) {
           const canvas = fabricCanvasRef.current;
@@ -348,22 +433,41 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           multiplier: 1
         });
       },
-      addText: (text: string) => {
+      addText: (text: string, fontFamily: string = 'Arial', fontSize: number = 20, color: string = '#000000') => {
         const canvas = fabricCanvasRef.current;
         if (!canvas) return;
 
         const textObj = new IText(text, {
           left: 100,
           top: 100,
-          fill: currentTool.color,
-          fontSize: currentTool.size * 4,
+          fill: color,
+          fontFamily: fontFamily,
+          fontSize: fontSize,
           layerId: currentLayer,
-          editable: true
+          editable: true,
+          selectable: true
         } as any);
+
+        // Enable double-click editing
+        textObj.on('mousedown', (e) => {
+          console.log('Text mousedown, isEditing:', textObj.isEditing);
+          if (textObj.isEditing) return;
+          if (e.e.detail === 2) { // Double click
+            console.log('Double click detected on text');
+            textObj.enterEditing();
+          }
+        });
 
         canvas.add(textObj);
         canvas.setActiveObject(textObj);
         textObj.enterEditing();
+        
+        // Add double-click handler for text editing
+        textObj.on('mousedown', () => {
+          if (textObj.isEditing) return;
+          textObj.enterEditing();
+        });
+        
         saveToHistory(canvas);
       },
       addSticker: (emoji: string) => {
@@ -403,6 +507,52 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
         
         objectsToRemove.forEach(obj => {
           canvas.remove(obj);
+        });
+        
+        canvas.renderAll();
+        saveToHistory(canvas);
+      },
+      captureLayerSnapshot: (layerId: string) => {
+        const canvas = fabricCanvasRef.current;
+        if (!canvas) return null;
+        
+        // Create a temporary canvas for this layer only
+        const tempCanvas = new Canvas(document.createElement('canvas'), {
+          width: canvas.width,
+          height: canvas.height,
+          backgroundColor: 'transparent'
+        });
+        
+        // Copy only objects from this layer
+        const layerObjects = canvas.getObjects().filter((obj: any) => obj.layerId === layerId);
+        layerObjects.forEach(obj => {
+          const clonedObj = obj.clone();
+          tempCanvas.add(clonedObj);
+        });
+        
+        const snapshot = tempCanvas.toDataURL({
+          format: 'png',
+          quality: 1,
+          multiplier: 0.5
+        });
+        
+        tempCanvas.dispose();
+        return snapshot;
+      },
+      duplicateLayer: (layerId: string) => {
+        const canvas = fabricCanvasRef.current;
+        if (!canvas) return;
+        
+        const objects = canvas.getObjects();
+        const layerObjects = objects.filter((obj: any) => obj.layerId === layerId);
+        
+        layerObjects.forEach(obj => {
+          const clonedObj = obj.clone();
+          clonedObj.set({
+            left: (obj.left || 0) + 20,
+            top: (obj.top || 0) + 20
+          });
+          canvas.add(clonedObj);
         });
         
         canvas.renderAll();

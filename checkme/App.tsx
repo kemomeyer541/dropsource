@@ -65,7 +65,7 @@ interface FloatingFeature {
 type PageType = 'pad' | 'community' | 'community-hub' | 'community-feed' | 'profile' | 'leaderboard' | 'shop' | 'book' | 'dcp' | 'news';
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<PageType>('community');
+  const [currentPage, setCurrentPage] = useState<PageType>('pad'); // Start on pad page for testing
   const [bpm, setBpm] = useState(120);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const [floatingFeatures, setFloatingFeatures] = useState<FloatingFeature[]>([]);

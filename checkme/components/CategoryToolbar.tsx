@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+import { Slider } from './ui/slider';
+import { Input } from './ui/input';
 // Removed ProStickerSidebar import to use original sidebar
 import { ProStickerModule } from '../modules/ProStickerModule.enhanced';
 import { 
@@ -42,7 +44,10 @@ import {
   EyeOff,
   Lock,
   Unlock,
-  Star
+  Star,
+  Plus,
+  ChevronUp,
+  ChevronDown
 } from 'lucide-react';
 
 export type CategoryType = 'music' | 'writing' | 'drawing' | 'ai' | 'collaboration' | 'stickers';
@@ -98,146 +103,76 @@ const categoryTools: Record<CategoryType, Array<{
     { id: 'formatting', icon: Type, label: 'Formatting', description: 'Text formatting options' },
   ],
   drawing: [
-    // Brush Tools - Functional
-    { id: 'brush-pencil', icon: Pen, label: 'Pencil', description: 'Smooth pencil brush' },
-    { id: 'brush-marker', icon: Brush, label: 'Marker', description: 'Bold marker brush' },
-    { id: 'brush-texture', icon: Sparkles, label: 'Texture', description: 'Textured brush' },
-    { id: 'brush-smudge', icon: Zap, label: 'Smudge', description: 'Blend colors' },
-    { id: 'brush-airbrush', icon: Droplets, label: 'Airbrush', description: 'Soft airbrush' },
-    { id: 'brush-watercolor', icon: Droplets, label: 'Watercolor', description: 'Watercolor effect' },
-    { id: 'brush-oil', icon: Palette, label: 'Oil Paint', description: 'Oil painting brush' },
-    { id: 'brush-charcoal', icon: Minus, label: 'Charcoal', description: 'Charcoal drawing' },
-    { id: 'brush-crayon', icon: Square, label: 'Crayon', description: 'Waxy crayon effect' },
-    
-    // Gradient Brushes
-    { id: 'gradient-red-yellow', icon: Palette, label: 'Red→Yellow', description: 'Linear gradient brush' },
-    { id: 'gradient-green-blue', icon: Palette, label: 'Green→Blue', description: 'Linear gradient brush' },
-    { id: 'gradient-pink-cyan', icon: Palette, label: 'Pink→Cyan', description: 'Linear gradient brush' },
-    
-    // Particle Brushes
-    { id: 'sparkle', icon: Sparkles, label: 'Sparkle', description: 'Sparkle particle brush' },
-    { id: 'star', icon: Star, label: 'Star', description: 'Star particle brush' },
-    { id: 'confetti', icon: Sparkles, label: 'Confetti', description: 'Confetti particle brush' },
+    // Basic Working Tools
+    { id: 'select', icon: Target, label: 'Select', description: 'Select and move objects' },
+    { id: 'pencil', icon: Pen, label: 'Pencil', description: 'Draw smooth lines' },
+    { id: 'brush', icon: Brush, label: 'Brush', description: 'Paint with round brush' },
+    { id: 'eraser', icon: Eraser, label: 'Eraser', description: 'Erase drawings' },
+    { id: 'spray', icon: Sparkles, label: 'Spray', description: 'Spray paint effect' },
+    { id: 'pattern', icon: Target, label: 'Pattern', description: 'Pattern brush' },
+    { id: 'fill', icon: Droplets, label: 'Fill', description: 'Fill with color' },
     
     // Shape Tools
-    { id: 'shape-rect', icon: Square, label: 'Rectangle', description: 'Draw rectangles' },
-    { id: 'shape-circle', icon: Circle, label: 'Circle', description: 'Draw circles' },
-    { id: 'shape-triangle', icon: Triangle, label: 'Triangle', description: 'Draw triangles' },
-    { id: 'shape-polygon', icon: Target, label: 'Polygon', description: 'Draw polygons' },
-    { id: 'shape-line', icon: Minus, label: 'Line', description: 'Draw straight lines' },
-    { id: 'shape-arrow', icon: Target, label: 'Arrow', description: 'Draw arrows' },
-    
-    // Layer Tools
-    { id: 'layer-add', icon: Layers, label: 'Add Layer', description: 'Add new layer' },
-    { id: 'layer-duplicate', icon: Copy, label: 'Duplicate', description: 'Duplicate layer' },
-    { id: 'layer-merge', icon: Layers, label: 'Merge', description: 'Merge layers' },
-    { id: 'layer-flatten', icon: Layers, label: 'Flatten', description: 'Flatten all layers' },
-    { id: 'layer-opacity', icon: Sliders, label: 'Opacity', description: 'Adjust layer opacity' },
-    { id: 'layer-visibility', icon: Eye, label: 'Visibility', description: 'Toggle layer visibility' },
-    
-    // Transform Tools
-    { id: 'transform-move', icon: Move, label: 'Move', description: 'Move objects' },
-    { id: 'transform-rotate', icon: RotateCcw, label: 'Rotate', description: 'Rotate objects' },
-    { id: 'transform-scale', icon: Square, label: 'Scale', description: 'Resize objects' },
-    { id: 'transform-flip', icon: RotateCcw, label: 'Flip', description: 'Flip objects' },
-    { id: 'transform-skew', icon: Square, label: 'Skew', description: 'Skew objects' },
-    
-    // Effect Tools
-    { id: 'effect-blur', icon: Zap, label: 'Blur', description: 'Apply blur effect' },
-    { id: 'effect-sharpen', icon: Zap, label: 'Sharpen', description: 'Sharpen details' },
-    { id: 'effect-glow', icon: Sparkles, label: 'Glow', description: 'Add glow effect' },
-    { id: 'effect-shadow', icon: Square, label: 'Shadow', description: 'Add drop shadow' },
-    { id: 'effect-gradient', icon: Droplets, label: 'Gradient', description: 'Create gradients' },
-    { id: 'effect-noise', icon: Sparkles, label: 'Noise', description: 'Add texture noise' },
-    
-    // Color Tools
-    { id: 'color-picker', icon: Target, label: 'Color Picker', description: 'Pick colors from canvas' },
-    { id: 'color-fill', icon: Droplets, label: 'Fill', description: 'Fill with color' },
-    { id: 'color-gradient', icon: Droplets, label: 'Gradient', description: 'Create color gradients' },
-    { id: 'color-palette', icon: Palette, label: 'Palette', description: 'Color palette' },
-    { id: 'color-history', icon: RotateCcw, label: 'History', description: 'Color history' },
-    { id: 'color-swatches', icon: Square, label: 'Swatches', description: 'Color swatches' },
+    { id: 'rect', icon: Square, label: 'Rectangle', description: 'Draw rectangles' },
+    { id: 'circle', icon: Circle, label: 'Circle', description: 'Draw circles' },
+    { id: 'triangle', icon: Triangle, label: 'Triangle', description: 'Draw triangles' },
+    { id: 'line', icon: Minus, label: 'Line', description: 'Draw straight lines' },
+    { id: 'text', icon: Type, label: 'Text', description: 'Add text' },
     
     // Utility Tools
     { id: 'tool-undo', icon: Undo, label: 'Undo', description: 'Undo last action' },
     { id: 'tool-redo', icon: Redo, label: 'Redo', description: 'Redo last action' },
-    { id: 'tool-copy', icon: Copy, label: 'Copy', description: 'Copy selection' },
-    { id: 'tool-paste', icon: Copy, label: 'Paste', description: 'Paste clipboard' },
     { id: 'tool-clear', icon: Trash2, label: 'Clear', description: 'Clear canvas' },
-    { id: 'tool-select', icon: Target, label: 'Select', description: 'Select objects' },
-    { id: 'tool-crop', icon: Square, label: 'Crop', description: 'Crop canvas' },
     
-    // Settings
-    { id: 'settings-brush', icon: Settings, label: 'Brush Settings', description: 'Configure brush' },
-    { id: 'settings-canvas', icon: Settings, label: 'Canvas Settings', description: 'Configure canvas' },
+    // Color Tools
+    { id: 'color-picker', icon: Target, label: 'Color Picker', description: 'Pick colors from canvas' },
+    { id: 'color-fill', icon: Droplets, label: 'Fill Background', description: 'Fill background with color' },
+    
+    // Layer Tools
+    { id: 'layer-add', icon: Layers, label: 'Add Layer', description: 'Add new layer' },
+    { id: 'layer-visibility', icon: Eye, label: 'Toggle Visibility', description: 'Toggle layer visibility' },
+    { id: 'layer-lock', icon: Lock, label: 'Toggle Lock', description: 'Toggle layer lock' },
+    { id: 'layer-opacity', icon: Sliders, label: 'Layer Opacity', description: 'Adjust layer opacity' },
+    
+    // Brush Controls
+    { id: 'brush-size', icon: Sliders, label: 'Brush Size', description: 'Adjust brush size' },
+    { id: 'brush-opacity', icon: Sliders, label: 'Brush Opacity', description: 'Adjust brush opacity' },
+    { id: 'brush-color', icon: Palette, label: 'Brush Color', description: 'Change brush color' },
   ],
 
   stickers: [
     // Minting - Golden button at the top
     { id: 'minting', icon: Coins, label: 'Mint Sticker', description: 'Create collectible stickers' },
     
-    // Brush Tools - Functional
-    { id: 'brush-pencil', icon: Pen, label: 'Pencil', description: 'Smooth pencil brush' },
-    { id: 'brush-marker', icon: Brush, label: 'Marker', description: 'Bold marker brush' },
-    { id: 'brush-texture', icon: Sparkles, label: 'Texture', description: 'Textured brush' },
-    { id: 'brush-smudge', icon: Zap, label: 'Smudge', description: 'Blend colors' },
-    { id: 'brush-airbrush', icon: Droplets, label: 'Airbrush', description: 'Soft airbrush' },
-    { id: 'brush-watercolor', icon: Droplets, label: 'Watercolor', description: 'Watercolor effect' },
-    { id: 'brush-oil', icon: Palette, label: 'Oil Paint', description: 'Oil painting brush' },
-    { id: 'brush-charcoal', icon: Minus, label: 'Charcoal', description: 'Charcoal drawing' },
-    { id: 'brush-crayon', icon: Square, label: 'Crayon', description: 'Waxy crayon effect' },
+    // Basic Working Tools
+    { id: 'select', icon: Target, label: 'Select', description: 'Select and move objects' },
+    { id: 'pencil', icon: Pen, label: 'Pencil', description: 'Draw smooth lines' },
+    { id: 'brush', icon: Brush, label: 'Brush', description: 'Paint with round brush' },
+    { id: 'eraser', icon: Eraser, label: 'Eraser', description: 'Erase drawings' },
+    { id: 'spray', icon: Sparkles, label: 'Spray', description: 'Spray paint effect' },
+    { id: 'pattern', icon: Target, label: 'Pattern', description: 'Pattern brush' },
+    { id: 'fill', icon: Droplets, label: 'Fill', description: 'Fill with color' },
     
-    // Shape Tools - Functional
-    { id: 'shape-rect', icon: Square, label: 'Rectangle', description: 'Draw rectangles' },
-    { id: 'shape-circle', icon: Circle, label: 'Circle', description: 'Draw circles' },
-    { id: 'shape-triangle', icon: Triangle, label: 'Triangle', description: 'Draw triangles' },
-    { id: 'shape-polygon', icon: Target, label: 'Polygon', description: 'Draw polygons' },
-    { id: 'shape-line', icon: Minus, label: 'Line', description: 'Draw straight lines' },
-    { id: 'shape-arrow', icon: Target, label: 'Arrow', description: 'Draw arrows' },
+    // Shape Tools
+    { id: 'rect', icon: Square, label: 'Rectangle', description: 'Draw rectangles' },
+    { id: 'circle', icon: Circle, label: 'Circle', description: 'Draw circles' },
+    { id: 'triangle', icon: Triangle, label: 'Triangle', description: 'Draw triangles' },
+    { id: 'line', icon: Minus, label: 'Line', description: 'Draw straight lines' },
+    { id: 'text', icon: Type, label: 'Text', description: 'Add text' },
     
-    // Layer Tools - Functional
-    { id: 'layer-add', icon: Layers, label: 'Add Layer', description: 'Add new layer' },
-    { id: 'layer-duplicate', icon: Copy, label: 'Duplicate', description: 'Duplicate layer' },
-    { id: 'layer-merge', icon: Layers, label: 'Merge', description: 'Merge layers' },
-    { id: 'layer-flatten', icon: Layers, label: 'Flatten', description: 'Flatten all layers' },
-    { id: 'layer-opacity', icon: Sliders, label: 'Opacity', description: 'Adjust layer opacity' },
-    { id: 'layer-visibility', icon: Eye, label: 'Visibility', description: 'Toggle layer visibility' },
-    
-    // Transform Tools - Functional
-    { id: 'transform-move', icon: Move, label: 'Move', description: 'Move objects' },
-    { id: 'transform-rotate', icon: RotateCcw, label: 'Rotate', description: 'Rotate objects' },
-    { id: 'transform-scale', icon: Square, label: 'Scale', description: 'Resize objects' },
-    { id: 'transform-flip', icon: RotateCcw, label: 'Flip', description: 'Flip objects' },
-    { id: 'transform-skew', icon: Square, label: 'Skew', description: 'Skew objects' },
-    
-    // Effect Tools - Functional
-    { id: 'effect-blur', icon: Zap, label: 'Blur', description: 'Apply blur effect' },
-    { id: 'effect-sharpen', icon: Zap, label: 'Sharpen', description: 'Sharpen details' },
-    { id: 'effect-glow', icon: Sparkles, label: 'Glow', description: 'Add glow effect' },
-    { id: 'effect-shadow', icon: Square, label: 'Shadow', description: 'Add drop shadow' },
-    { id: 'effect-gradient', icon: Droplets, label: 'Gradient', description: 'Create gradients' },
-    { id: 'effect-noise', icon: Sparkles, label: 'Noise', description: 'Add texture noise' },
-    
-    // Color Tools - Functional
-    { id: 'color-picker', icon: Target, label: 'Color Picker', description: 'Pick colors from canvas' },
-    { id: 'color-fill', icon: Droplets, label: 'Fill', description: 'Fill with color' },
-    { id: 'color-gradient', icon: Droplets, label: 'Gradient', description: 'Create color gradients' },
-    { id: 'color-palette', icon: Palette, label: 'Palette', description: 'Color palette' },
-    { id: 'color-history', icon: RotateCcw, label: 'History', description: 'Color history' },
-    { id: 'color-swatches', icon: Square, label: 'Swatches', description: 'Color swatches' },
-    
-    // Utility Tools - Functional
+    // Utility Tools
     { id: 'tool-undo', icon: Undo, label: 'Undo', description: 'Undo last action' },
     { id: 'tool-redo', icon: Redo, label: 'Redo', description: 'Redo last action' },
-    { id: 'tool-copy', icon: Copy, label: 'Copy', description: 'Copy selection' },
-    { id: 'tool-paste', icon: Copy, label: 'Paste', description: 'Paste clipboard' },
     { id: 'tool-clear', icon: Trash2, label: 'Clear', description: 'Clear canvas' },
-    { id: 'tool-select', icon: Target, label: 'Select', description: 'Select objects' },
-    { id: 'tool-crop', icon: Square, label: 'Crop', description: 'Crop canvas' },
     
-    // Settings - Functional
-    { id: 'settings-brush', icon: Settings, label: 'Brush Settings', description: 'Configure brush' },
-    { id: 'settings-canvas', icon: Settings, label: 'Canvas Settings', description: 'Configure canvas' },
+    // Layer Tools
+    { id: 'layer-add', icon: Plus, label: 'Add Layer', description: 'Add new layer' },
+    { id: 'layer-delete', icon: Trash2, label: 'Delete Layer', description: 'Delete current layer' },
+    
+    // Brush Controls
+    { id: 'brush-size', icon: Sliders, label: 'Brush Size', description: 'Adjust brush size' },
+    { id: 'brush-opacity', icon: Sliders, label: 'Brush Opacity', description: 'Adjust brush opacity' },
+    { id: 'brush-color', icon: Palette, label: 'Brush Color', description: 'Change brush color' },
   ],
 };
 
@@ -265,6 +200,145 @@ export function CategoryToolbar({
   const [panelPosition, setPanelPosition] = useState({ x: 320, y: 80 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [colorHistory, setColorHistory] = useState<string[]>([]);
+  const [showColorPicker, setShowColorPicker] = useState(false);
+  const [fontFamily, setFontFamily] = useState('Arial');
+  const [fontSize, setFontSize] = useState(20);
+  const [expandedLayer, setExpandedLayer] = useState<string | null>(null);
+  const [showBrushControls, setShowBrushControls] = useState(false);
+  const [showBrushSize, setShowBrushSize] = useState(false);
+  const [showBrushOpacity, setShowBrushOpacity] = useState(false);
+  const [showBrushColor, setShowBrushColor] = useState(false);
+  const [recentColors, setRecentColors] = useState<string[]>([]);
+  const [selectedFont, setSelectedFont] = useState('Arial');
+
+  // Close brush controls when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      // Check if click is outside brush control panels
+      if (!target.closest('.brush-controls-panel') && 
+          !target.closest('[data-brush-control]')) {
+        setShowBrushSize(false);
+        setShowBrushOpacity(false);
+        setShowBrushColor(false);
+        setShowBrushControls(false);
+      }
+    };
+    
+    if (showBrushSize || showBrushOpacity || showBrushColor) {
+      document.addEventListener('click', handleClickOutside);
+      return () => document.removeEventListener('click', handleClickOutside);
+    }
+  }, [showBrushSize, showBrushOpacity, showBrushColor]);
+
+  // Debug brush control states
+  useEffect(() => {
+    console.log('Brush control states changed:', {
+      showBrushSize,
+      showBrushOpacity,
+      showBrushColor,
+      selectedCategory
+    });
+  }, [showBrushSize, showBrushOpacity, showBrushColor, selectedCategory]);
+
+  // Handle color changes with history
+  const handleColorChange = (color: string) => {
+    console.log('Color changed to:', color);
+    setCurrentColor(color);
+    // Add to color history (keep last 10)
+    setColorHistory(prev => {
+      const newHistory = [color, ...prev.filter(c => c !== color)].slice(0, 10);
+      return newHistory;
+    });
+    
+    // Add to recent colors
+    setRecentColors(prev => {
+      const newRecent = [color, ...prev.filter(c => c !== color)].slice(0, 10);
+      return newRecent;
+    });
+    
+    // Update drawing canvas
+    const drawingPad = (window as any).drawingPad;
+    if (drawingPad) {
+      console.log('Updating tool color, current tool:', drawingPad.currentTool);
+      drawingPad.setCurrentTool({
+        ...drawingPad.currentTool,
+        color: color
+      });
+    }
+  };
+
+  // Layer management functions
+  const handleAddLayer = () => {
+    const drawingPad = (window as any).drawingPad;
+    if (!drawingPad) return;
+    
+    const newLayer = {
+      id: `layer-${Date.now()}`,
+      name: `Layer ${drawingPad.layers.length + 1}`,
+      visible: true,
+      locked: false,
+      opacity: 1,
+      objects: []
+    };
+    
+    const newLayers = [...drawingPad.layers, newLayer];
+    drawingPad.setLayers(newLayers);
+    drawingPad.setCurrentLayer(newLayer.id);
+  };
+
+  const handleDeleteLayer = (layerId: string) => {
+    const drawingPad = (window as any).drawingPad;
+    if (!drawingPad || drawingPad.layers.length <= 1) return;
+    
+    const newLayers = drawingPad.layers.filter((l: any) => l.id !== layerId);
+    drawingPad.setLayers(newLayers);
+    
+    if (drawingPad.currentLayer === layerId) {
+      drawingPad.setCurrentLayer(newLayers[0].id);
+    }
+  };
+
+  const handleToggleVisibility = (layerId: string) => {
+    const drawingPad = (window as any).drawingPad;
+    if (!drawingPad) return;
+    
+    const newLayers = drawingPad.layers.map((l: any) =>
+      l.id === layerId ? { ...l, visible: !l.visible } : l
+    );
+    drawingPad.setLayers(newLayers);
+  };
+
+  const handleToggleLock = (layerId: string) => {
+    const drawingPad = (window as any).drawingPad;
+    if (!drawingPad) return;
+    
+    const newLayers = drawingPad.layers.map((l: any) =>
+      l.id === layerId ? { ...l, locked: !l.locked } : l
+    );
+    drawingPad.setLayers(newLayers);
+  };
+
+  const handleLayerOpacityChange = (layerId: string, value: number[]) => {
+    const drawingPad = (window as any).drawingPad;
+    if (!drawingPad) return;
+    
+    const newLayers = drawingPad.layers.map((l: any) =>
+      l.id === layerId ? { ...l, opacity: value[0] / 100 } : l
+    );
+    drawingPad.setLayers(newLayers);
+  };
+
+  const handleRenameLayer = (layerId: string, newName: string) => {
+    const drawingPad = (window as any).drawingPad;
+    if (!drawingPad) return;
+    
+    const newLayers = drawingPad.layers.map((l: any) =>
+      l.id === layerId ? { ...l, name: newName } : l
+    );
+    drawingPad.setLayers(newLayers);
+  };
 
   const handleCategoryClick = (categoryId: CategoryType) => {
     if (categoryId === 'stickers' && !isStickerMode) {
@@ -280,9 +354,115 @@ export function CategoryToolbar({
     }
   };
 
+  // Drawing tool handlers from DrawingSidebar
+  const handleDrawingToolClick = (toolId: string) => {
+    console.log('DrawingToolClick:', toolId);
+    const drawingPad = (window as any).drawingPad;
+    const drawingCanvas = (window as any).drawingCanvas;
+    console.log('DrawingPad exists:', !!drawingPad);
+    console.log('DrawingCanvas exists:', !!drawingCanvas);
+    console.log('Current page should be pad for DrawingPad to be available');
+    if (!drawingPad) {
+      console.warn('DrawingPad not available - make sure you are on the pad page');
+      return;
+    }
+
+    // Handle drawing tools that work with DrawingCanvas
+    if (toolId === 'tool-undo') {
+      console.log('Undo clicked');
+      if ((window as any).drawingCanvas?.undo) {
+        console.log('Calling undo function');
+        (window as any).drawingCanvas.undo();
+      } else {
+        console.log('Undo function not available');
+      }
+    } else if (toolId === 'tool-redo') {
+      console.log('Redo clicked');
+      if ((window as any).drawingCanvas?.redo) {
+        console.log('Calling redo function');
+        (window as any).drawingCanvas.redo();
+      } else {
+        console.log('Redo function not available');
+      }
+    } else if (toolId === 'tool-clear') {
+      if ((window as any).drawingCanvas?.clear) {
+        (window as any).drawingCanvas.clear();
+      }
+    } else if (toolId === 'tool-export') {
+      if ((window as any).drawingCanvas?.export) {
+        const dataUrl = (window as any).drawingCanvas.export();
+        const link = document.createElement('a');
+        link.download = 'drawing.png';
+        link.href = dataUrl;
+        link.click();
+      }
+    } else if (toolId === 'text') {
+      console.log('Text tool clicked');
+      if ((window as any).drawingCanvas?.addText) {
+        console.log('Adding text with font:', fontFamily, 'size:', fontSize, 'color:', currentColor);
+        (window as any).drawingCanvas.addText('Double click to edit', fontFamily, fontSize, currentColor);
+      } else {
+        console.log('AddText function not available');
+      }
+    } else if (toolId === 'color-fill') {
+      if ((window as any).drawingCanvas?.fillBackground) {
+        (window as any).drawingCanvas.fillBackground(currentColor);
+      }
+    } else if (toolId === 'brush-size') {
+      console.log('Brush size button clicked, showBrushSize:', showBrushSize);
+      setShowBrushSize(!showBrushSize);
+      setShowBrushOpacity(false);
+      setShowBrushColor(false);
+      setShowBrushControls(!showBrushSize);
+      console.log('After toggle, showBrushSize will be:', !showBrushSize);
+      console.log('Brush size panel should now be visible');
+    } else if (toolId === 'brush-opacity') {
+      console.log('Brush opacity button clicked, showBrushOpacity:', showBrushOpacity);
+      setShowBrushOpacity(!showBrushOpacity);
+      setShowBrushSize(false);
+      setShowBrushColor(false);
+      setShowBrushControls(!showBrushOpacity);
+      console.log('After toggle, showBrushOpacity will be:', !showBrushOpacity);
+      console.log('Brush opacity panel should now be visible');
+    } else if (toolId === 'brush-color') {
+      console.log('Brush color button clicked, showBrushColor:', showBrushColor);
+      setShowBrushColor(!showBrushColor);
+      setShowBrushSize(false);
+      setShowBrushOpacity(false);
+      setShowBrushControls(!showBrushColor);
+      console.log('After toggle, showBrushColor will be:', !showBrushColor);
+      console.log('Brush color panel should now be visible');
+    } else if (toolId === 'layer-add') {
+      console.log('Add layer button clicked');
+      handleAddLayer();
+    } else if (toolId === 'layer-delete') {
+      console.log('Delete layer button clicked');
+      const drawingPad = (window as any).drawingPad;
+      if (drawingPad && drawingPad.layers.length > 1) {
+        handleDeleteLayer(drawingPad.currentLayer);
+      }
+    } else {
+      // For drawing tools, update the currentTool state
+      const toolType = toolId as any;
+      console.log('Setting tool type:', toolType);
+      console.log('Current tool before:', drawingPad.currentTool);
+      drawingPad.setCurrentTool({
+        ...drawingPad.currentTool,
+        type: toolType
+      });
+      console.log('Current tool after:', drawingPad.currentTool);
+    }
+  };
+
   const handleToolClick = async (tool: typeof categoryTools.music[0]) => {
     // Set active tool for visual feedback
     setActiveTool(tool.id);
+    
+    // Handle drawing tools
+    if (selectedCategory === 'drawing' || selectedCategory === 'stickers') {
+      handleDrawingToolClick(tool.id);
+      return;
+    }
     
     if (tool.id === 'rhyme-highlight' && onToggleRhymeHighlight) {
       onToggleRhymeHighlight();
@@ -1318,6 +1498,212 @@ export function CategoryToolbar({
             </div>
           </div>
         )}
+
+        {/* Drawing Tool Controls - Now handled by sidebar buttons */}
+        <div className="space-y-4">
+          <div className="text-white text-sm bg-blue-500 p-2">
+            Brush Controls Status: {showBrushControls ? 'VISIBLE' : 'HIDDEN'} | showBrushControls: {showBrushControls.toString()}
+          </div>
+            {showBrushControls && (
+              <div className="bg-gray-800 p-4 rounded-lg border border-gray-600">
+                <h3 className="text-white text-sm font-semibold mb-3">Brush Controls</h3>
+                
+                {/* Brush Size Slider */}
+                <div className="mb-4">
+                  <label className="text-white text-sm mb-2 block">Brush Size: {brushSize}px</label>
+                  <Slider
+                    value={[brushSize]}
+                    onValueChange={(value) => {
+                      console.log('Brush size slider changed to:', value[0]);
+                      setBrushSize(value[0]);
+                      const drawingPad = (window as any).drawingPad;
+                      if (drawingPad) {
+                        console.log('Updating tool size, current tool:', drawingPad.currentTool);
+                        drawingPad.setCurrentTool({
+                          ...drawingPad.currentTool,
+                          size: value[0]
+                        });
+                      }
+                    }}
+                    min={1}
+                    max={100}
+                    step={1}
+                    className="w-full"
+                  />
+                </div>
+                
+                {/* Brush Opacity Slider */}
+                <div className="mb-4">
+                  <label className="text-white text-sm mb-2 block">Opacity: {Math.round(brushOpacity * 100)}%</label>
+                  <Slider
+                    value={[brushOpacity * 100]}
+                    onValueChange={(value) => {
+                      console.log('Brush opacity slider changed to:', value[0] / 100);
+                      setBrushOpacity(value[0] / 100);
+                      const drawingPad = (window as any).drawingPad;
+                      if (drawingPad) {
+                        console.log('Updating tool opacity, current tool:', drawingPad.currentTool);
+                        drawingPad.setCurrentTool({
+                          ...drawingPad.currentTool,
+                          opacity: value[0] / 100
+                        });
+                      }
+                    }}
+                    min={0}
+                    max={100}
+                    step={1}
+                    className="w-full"
+                  />
+                </div>
+                
+                {/* Color Picker */}
+                <div className="mb-4">
+                  <label className="text-white text-sm mb-2 block">Color</label>
+                  <div className="flex items-center gap-2 mb-2">
+                    <button
+                      onClick={() => setShowColorPicker(!showColorPicker)}
+                      className="w-8 h-8 rounded border-2 border-gray-600 hover:border-white transition-colors"
+                      style={{ backgroundColor: currentColor }}
+                    />
+                    <input
+                      type="color"
+                      value={currentColor}
+                      onChange={(e) => handleColorChange(e.target.value)}
+                      className="w-8 h-8 rounded border border-gray-600"
+                    />
+                    <span className="text-white text-sm">{currentColor}</span>
+                  </div>
+                  
+                  {/* Color History */}
+                  <div className="mb-2">
+                    <label className="text-white text-xs mb-1 block">Recent Colors</label>
+                    <div className="grid grid-cols-5 gap-1">
+                      {colorHistory.slice(0, 10).map((color, index) => (
+                        <button
+                          key={index}
+                          onClick={() => handleColorChange(color)}
+                          className="w-6 h-6 rounded border border-gray-600 hover:scale-110 transition-transform"
+                          style={{ backgroundColor: color }}
+                          title={color}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  
+                  {/* Quick Color Palette */}
+                  <div className="mb-2">
+                    <label className="text-white text-xs mb-1 block">Quick Colors</label>
+                    <div className="grid grid-cols-4 gap-1">
+                      {['#000000', '#FFFFFF', '#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF'].map(color => (
+                        <button
+                          key={color}
+                          onClick={() => handleColorChange(color)}
+                          className="w-6 h-6 rounded border border-gray-600 hover:scale-110 transition-transform"
+                          style={{ backgroundColor: color }}
+                          title={color}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Font Controls */}
+                <div>
+                  <label className="text-white text-sm mb-2 block">Font Settings</label>
+                  <div className="space-y-2">
+                    <div>
+                      <label className="text-white text-xs mb-1 block">Font Family</label>
+                      <select
+                        value={fontFamily}
+                        onChange={(e) => {
+                          setFontFamily(e.target.value);
+                          // Update selected text object if any
+                          const drawingPad = (window as any).drawingPad;
+                          if (drawingPad) {
+                            const canvas = (window as any).drawingCanvas?.canvas;
+                            if (canvas && canvas.getActiveObject()) {
+                              const activeObj = canvas.getActiveObject();
+                              if (activeObj && activeObj.type === 'i-text') {
+                                activeObj.set('fontFamily', e.target.value);
+                                canvas.renderAll();
+                              }
+                            }
+                          }
+                        }}
+                        className="w-full px-2 py-1 bg-gray-700 border border-gray-600 rounded text-white text-sm"
+                      >
+                        <option value="Arial">Arial</option>
+                        <option value="Helvetica">Helvetica</option>
+                        <option value="Times New Roman">Times New Roman</option>
+                        <option value="Courier New">Courier New</option>
+                        <option value="Georgia">Georgia</option>
+                        <option value="Verdana">Verdana</option>
+                        <option value="Comic Sans MS">Comic Sans MS</option>
+                        <option value="Impact">Impact</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-white text-xs mb-1 block">Font Size: {fontSize}px</label>
+                      <Slider
+                        value={[fontSize]}
+                        onValueChange={(value) => {
+                          setFontSize(value[0]);
+                          // Update selected text object if any
+                          const drawingPad = (window as any).drawingPad;
+                          if (drawingPad) {
+                            const canvas = (window as any).drawingCanvas?.canvas;
+                            if (canvas && canvas.getActiveObject()) {
+                              const activeObj = canvas.getActiveObject();
+                              if (activeObj && activeObj.type === 'i-text') {
+                                activeObj.set('fontSize', value[0]);
+                                canvas.renderAll();
+                              }
+                            }
+                          }
+                        }}
+                        min={8}
+                        max={72}
+                        step={1}
+                        className="w-full"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-white text-xs mb-1 block">Text Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={currentColor}
+                          onChange={(e) => {
+                            handleColorChange(e.target.value);
+                            // Update selected text object if any
+                            const drawingPad = (window as any).drawingPad;
+                            if (drawingPad) {
+                              const canvas = (window as any).drawingCanvas?.canvas;
+                              if (canvas && canvas.getActiveObject()) {
+                                const activeObj = canvas.getActiveObject();
+                                if (activeObj && activeObj.type === 'i-text') {
+                                  activeObj.set('fill', e.target.value);
+                                  canvas.renderAll();
+                                }
+                              }
+                            }
+                          }}
+                          className="w-8 h-8 rounded border border-gray-600"
+                        />
+                        <span className="text-white text-sm">{currentColor}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            {!showBrushControls && (
+              <div className="text-white text-sm">
+                Click the brush control buttons in the sidebar to adjust size, opacity, and color.
+              </div>
+            )}
+        </div>
       </div>
     );
   };
@@ -1345,6 +1731,144 @@ export function CategoryToolbar({
     <TooltipProvider>
       {/* Tool Panel */}
       {renderToolPanel()}
+      
+      {/* Drawing Tool Controls - Only visible when a brush control button is clicked */}
+      {(selectedCategory === 'drawing' || selectedCategory === 'stickers') && (showBrushSize || showBrushOpacity || showBrushColor) && (
+        <div className="brush-controls-panel fixed z-30 bg-gray-900 border border-gray-700 rounded-lg p-4" style={{
+          right: '100px',
+          top: '50%',
+          transform: 'translateY(-50%)',
+          maxWidth: '300px',
+          maxHeight: '80vh',
+          overflowY: 'auto'
+        }}>
+          <div className="space-y-4">
+            <div className="flex justify-between items-center mb-2">
+              <h3 className="text-white text-sm font-semibold">Brush Controls</h3>
+              <button
+                onClick={() => {
+                  setShowBrushSize(false);
+                  setShowBrushOpacity(false);
+                  setShowBrushColor(false);
+                  setShowBrushControls(false);
+                }}
+                className="text-gray-400 hover:text-white text-lg"
+              >
+                ×
+              </button>
+            </div>
+            
+            {/* Brush Size Panel */}
+            {showBrushSize && (
+              <div className="bg-gray-800 p-3 rounded-lg border border-gray-600">
+                <div className="mb-2">
+                  <label className="text-white text-sm mb-1 block">Size: {brushSize}px</label>
+                  <Slider
+                    value={[brushSize]}
+                    onValueChange={(value) => {
+                      setBrushSize(value[0]);
+                      if (window.drawingPad) {
+                        window.drawingPad.setCurrentTool({
+                          ...window.drawingPad.currentTool,
+                          size: value[0]
+                        });
+                      }
+                    }}
+                    min={1}
+                    max={50}
+                    step={1}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Brush Opacity Panel */}
+            {showBrushOpacity && (
+              <div className="bg-gray-800 p-3 rounded-lg border border-gray-600">
+                <div className="mb-2">
+                  <label className="text-white text-sm mb-1 block">Opacity: {Math.round(brushOpacity * 100)}%</label>
+                  <Slider
+                    value={[brushOpacity]}
+                    onValueChange={(value) => {
+                      setBrushOpacity(value[0]);
+                      if (window.drawingPad) {
+                        window.drawingPad.setCurrentTool({
+                          ...window.drawingPad.currentTool,
+                          opacity: value[0]
+                        });
+                      }
+                    }}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Brush Color Panel */}
+            {showBrushColor && (
+              <div className="bg-gray-800 p-4 rounded-lg border border-gray-600">
+                <h3 className="text-white text-sm font-semibold mb-3">Brush Color</h3>
+                
+                {/* Color Picker */}
+                <div className="mb-4">
+                  <label className="text-white text-sm mb-2 block">Color</label>
+                  <input
+                    type="color"
+                    value={currentColor}
+                    onChange={(e) => handleColorChange(e.target.value)}
+                    className="w-full h-10 rounded cursor-pointer"
+                  />
+                </div>
+
+                {/* Recent Colors - 5x2 grid */}
+                {recentColors.length > 0 && (
+                  <div className="mb-4">
+                    <label className="text-white text-sm mb-2 block">Recent Colors</label>
+                    <div className="grid grid-cols-5 gap-1">
+                      {recentColors.slice(0, 10).map((color, index) => (
+                        <button
+                          key={`recent-${index}`}
+                          onClick={() => handleColorChange(color)}
+                          className="w-6 h-6 rounded border border-gray-600 hover:scale-110 transition-transform"
+                          style={{ backgroundColor: color }}
+                          title={color}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Quick Color Palette - 5x2 grid */}
+                <div className="mb-4">
+                  <label className="text-white text-sm mb-2 block">Quick Colors</label>
+                  <div className="grid grid-cols-5 gap-1">
+                    {['#000000', '#FFFFFF', '#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF', '#FFA500', '#800080'].map((color) => (
+                      <button
+                        key={color}
+                        onClick={() => handleColorChange(color)}
+                        className="w-6 h-6 rounded border border-gray-600 hover:scale-110 transition-transform"
+                        style={{ backgroundColor: color }}
+                        title={color}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            
+            {!showBrushSize && !showBrushOpacity && !showBrushColor && (
+              <div className="text-white text-sm">
+                Click the brush control buttons in the sidebar to adjust size, opacity, and color.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       
       {/* Golden border around pad content when in sticker mode */}
       {/* Gold border now handled by ProStickerModule.enhanced.ts */}
@@ -1599,6 +2123,7 @@ export function CategoryToolbar({
                           onClick={() => handleToolClick(tool)}
                           className={`dropsource-toolbar-button ${isActive ? 'active dropsource-pulse-border' : ''} ${isCurrentlyActive ? 'tool-active' : ''}`}
                           style={buttonStyle}
+                          data-brush-control={tool.id.startsWith('brush-') ? 'true' : 'false'}
                         >
                           <div className="flex items-center justify-center w-full h-full">
                             {getToolPreview(tool.id)}

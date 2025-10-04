@@ -22,7 +22,34 @@ import {
   Undo,
   Redo,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Brush,
+  Zap,
+  Droplets,
+  Palette,
+  Target,
+  Star,
+  Pen,
+  Square as SquareIcon,
+  Circle as CircleIcon,
+  Triangle as TriangleIcon,
+  Minus as MinusIcon,
+  Type as TypeIcon,
+  MousePointer2 as MousePointer2Icon,
+  Sparkles as SparklesIcon,
+  Droplet as DropletIcon,
+  Plus as PlusIcon,
+  Eye as EyeIcon,
+  EyeOff as EyeOffIcon,
+  Lock as LockIcon,
+  Unlock as UnlockIcon,
+  Trash2 as Trash2Icon,
+  Download as DownloadIcon,
+  Upload as UploadIcon,
+  Undo as UndoIcon,
+  Redo as RedoIcon,
+  ChevronDown as ChevronDownIcon,
+  ChevronUp as ChevronUpIcon
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Slider } from './ui/slider';
@@ -42,24 +69,54 @@ interface DrawingSidebarProps {
   canRedo: boolean;
 }
 
-const DRAWING_TOOLS = [
+// Basic Drawing Tools
+const BASIC_TOOLS = [
   { id: 'select', name: 'Select', icon: MousePointer2, description: 'Select and move objects' },
   { id: 'pencil', name: 'Pencil', icon: Pencil, description: 'Draw smooth lines' },
   { id: 'brush', name: 'Brush', icon: Paintbrush, description: 'Paint with round brush' },
   { id: 'eraser', name: 'Eraser', icon: Eraser, description: 'Erase drawings' },
-  { id: 'spray', name: 'Spray', icon: Sparkles, description: 'Spray paint effect' },
   { id: 'fill', name: 'Fill', icon: Droplet, description: 'Fill with color' },
 ];
 
+// Advanced Brush Tools
+const BRUSH_TOOLS = [
+  { id: 'brush-pencil', name: 'Pencil', icon: Pen, description: 'Smooth pencil brush' },
+  { id: 'brush-marker', name: 'Marker', icon: Brush, description: 'Bold marker brush' },
+  { id: 'brush-texture', name: 'Texture', icon: Sparkles, description: 'Textured brush' },
+  { id: 'brush-smudge', name: 'Smudge', icon: Zap, description: 'Blend colors' },
+  { id: 'brush-airbrush', name: 'Airbrush', icon: Droplets, description: 'Soft airbrush' },
+  { id: 'brush-watercolor', name: 'Watercolor', icon: Droplets, description: 'Watercolor effect' },
+  { id: 'brush-oil', name: 'Oil Paint', icon: Palette, description: 'Oil painting brush' },
+  { id: 'brush-charcoal', name: 'Charcoal', icon: Minus, description: 'Charcoal drawing' },
+  { id: 'brush-crayon', name: 'Crayon', icon: Square, description: 'Waxy crayon effect' },
+];
+
+// Gradient Brushes
+const GRADIENT_TOOLS = [
+  { id: 'gradient-red-yellow', name: 'Red→Yellow', icon: Palette, description: 'Linear gradient brush' },
+  { id: 'gradient-green-blue', name: 'Green→Blue', icon: Palette, description: 'Linear gradient brush' },
+  { id: 'gradient-pink-cyan', name: 'Pink→Cyan', icon: Palette, description: 'Linear gradient brush' },
+];
+
+// Particle Brushes
+const PARTICLE_TOOLS = [
+  { id: 'sparkle', name: 'Sparkle', icon: Sparkles, description: 'Sparkle particle brush' },
+  { id: 'star', name: 'Star', icon: Star, description: 'Star particle brush' },
+  { id: 'confetti', name: 'Confetti', icon: Sparkles, description: 'Confetti particle brush' },
+];
+
+// Shape Tools
 const SHAPE_TOOLS = [
   { id: 'rect', name: 'Rectangle', icon: Square, description: 'Draw rectangles' },
   { id: 'circle', name: 'Circle', icon: Circle, description: 'Draw circles' },
   { id: 'triangle', name: 'Triangle', icon: Triangle, description: 'Draw triangles' },
+  { id: 'polygon', name: 'Polygon', icon: Target, description: 'Draw polygons' },
   { id: 'line', name: 'Line', icon: Minus, description: 'Draw straight lines' },
   { id: 'text', name: 'Text', icon: Type, description: 'Add text' },
 ];
 
 const STICKER_PRESETS = [
+  // Basic Shapes & Symbols
   { id: 'star', emoji: '⭐', name: 'Star' },
   { id: 'heart', emoji: '❤️', name: 'Heart' },
   { id: 'smile', emoji: '😊', name: 'Smile' },
@@ -72,6 +129,19 @@ const STICKER_PRESETS = [
   { id: 'diamond', emoji: '💎', name: 'Diamond' },
   { id: 'crown', emoji: '👑', name: 'Crown' },
   { id: 'flower', emoji: '🌸', name: 'Flower' },
+  // Additional Creative Stickers
+  { id: 'lightning', emoji: '⚡', name: 'Lightning' },
+  { id: 'sun', emoji: '☀️', name: 'Sun' },
+  { id: 'moon', emoji: '🌙', name: 'Moon' },
+  { id: 'cloud', emoji: '☁️', name: 'Cloud' },
+  { id: 'tree', emoji: '🌳', name: 'Tree' },
+  { id: 'butterfly', emoji: '🦋', name: 'Butterfly' },
+  { id: 'cat', emoji: '🐱', name: 'Cat' },
+  { id: 'dog', emoji: '🐶', name: 'Dog' },
+  { id: 'unicorn', emoji: '🦄', name: 'Unicorn' },
+  { id: 'dragon', emoji: '🐉', name: 'Dragon' },
+  { id: 'crystal', emoji: '🔮', name: 'Crystal' },
+  { id: 'gem', emoji: '💎', name: 'Gem' },
 ];
 
 const COLOR_PALETTE = [
@@ -79,6 +149,12 @@ const COLOR_PALETTE = [
   '#FFFF00', '#FF00FF', '#00FFFF', '#FFA500', '#800080',
   '#FFC0CB', '#A52A2A', '#808080', '#FFD700', '#00CED1',
   '#FF69B4', '#32CD32', '#FF4500', '#8A2BE2', '#00BFFF',
+];
+
+const FONT_OPTIONS = [
+  'Arial', 'Helvetica', 'Times New Roman', 'Georgia', 'Verdana',
+  'Courier New', 'Comic Sans MS', 'Impact', 'Trebuchet MS', 'Palatino',
+  'Garamond', 'Bookman', 'Avant Garde', 'Century Gothic', 'Futura'
 ];
 
 export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
@@ -94,6 +170,22 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [customColor, setCustomColor] = useState(currentTool.color);
   const [expandedLayer, setExpandedLayer] = useState<string | null>(null);
+  const [recentColors, setRecentColors] = useState<string[]>([]);
+  const [selectedFont, setSelectedFont] = useState('Arial');
+  const [draggedLayer, setDraggedLayer] = useState<string | null>(null);
+  const [showLayerContextMenu, setShowLayerContextMenu] = useState<string | null>(null);
+
+  // Close context menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = () => {
+      setShowLayerContextMenu(null);
+    };
+    
+    if (showLayerContextMenu) {
+      document.addEventListener('click', handleClickOutside);
+      return () => document.removeEventListener('click', handleClickOutside);
+    }
+  }, [showLayerContextMenu]);
 
   const handleToolSelect = (type: string) => {
     onToolChange({
@@ -120,6 +212,12 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
     onToolChange({
       ...currentTool,
       color
+    });
+    
+    // Add to recent colors if not already present
+    setRecentColors(prev => {
+      const newRecent = [color, ...prev.filter(c => c !== color)].slice(0, 10);
+      return newRecent;
     });
   };
 
@@ -183,6 +281,54 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
     );
   };
 
+  const handleDuplicateLayer = (layerId: string) => {
+    if ((window as any).drawingCanvas?.duplicateLayer) {
+      (window as any).drawingCanvas.duplicateLayer(layerId);
+    }
+    setShowLayerContextMenu(null);
+  };
+
+  const handleCaptureLayerSnapshot = (layerId: string) => {
+    if ((window as any).drawingCanvas?.captureLayerSnapshot) {
+      const snapshot = (window as any).drawingCanvas.captureLayerSnapshot(layerId);
+      if (snapshot) {
+        onLayersChange(
+          layers.map(l =>
+            l.id === layerId ? { ...l, snapshot } : l
+          )
+        );
+      }
+    }
+    setShowLayerContextMenu(null);
+  };
+
+  const handleLayerDragStart = (e: React.DragEvent, layerId: string) => {
+    setDraggedLayer(layerId);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleLayerDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleLayerDrop = (e: React.DragEvent, targetLayerId: string) => {
+    e.preventDefault();
+    if (!draggedLayer || draggedLayer === targetLayerId) return;
+
+    const draggedIndex = layers.findIndex(l => l.id === draggedLayer);
+    const targetIndex = layers.findIndex(l => l.id === targetLayerId);
+    
+    if (draggedIndex === -1 || targetIndex === -1) return;
+
+    const newLayers = [...layers];
+    const [draggedLayerObj] = newLayers.splice(draggedIndex, 1);
+    newLayers.splice(targetIndex, 0, draggedLayerObj);
+    
+    onLayersChange(newLayers);
+    setDraggedLayer(null);
+  };
+
   const handleUndo = () => {
     if ((window as any).drawingCanvas?.undo) {
       (window as any).drawingCanvas.undo();
@@ -213,7 +359,7 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
 
   const handleAddText = () => {
     if ((window as any).drawingCanvas?.addText) {
-      (window as any).drawingCanvas.addText('Double click to edit');
+      (window as any).drawingCanvas.addText('Double click to edit', selectedFont, 20, currentTool.color);
     }
   };
 
@@ -282,11 +428,80 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
         <TabsContent value="drawing" className="flex-1 overflow-hidden">
           <ScrollArea className="h-full">
             <div className="p-4 space-y-6">
-              {/* Drawing Tools */}
+              {/* Basic Tools */}
               <div>
-                <h3 className="text-sm font-semibold mb-3 text-gray-400">Tools</h3>
+                <h3 className="text-sm font-semibold mb-3 text-gray-400">Basic Tools</h3>
                 <div className="grid grid-cols-3 gap-2">
-                  {DRAWING_TOOLS.map((tool) => {
+                  {BASIC_TOOLS.map((tool) => {
+                    const Icon = tool.icon;
+                    return (
+                      <Button
+                        key={tool.id}
+                        size="sm"
+                        variant={currentTool.type === tool.id ? 'default' : 'ghost'}
+                        onClick={() => handleToolSelect(tool.id)}
+                        className="flex flex-col items-center gap-1 h-auto py-2"
+                        title={tool.description}
+                      >
+                        <Icon className="w-5 h-5" />
+                        <span className="text-xs">{tool.name}</span>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Advanced Brushes */}
+              <div>
+                <h3 className="text-sm font-semibold mb-3 text-gray-400">Advanced Brushes</h3>
+                <div className="grid grid-cols-3 gap-2">
+                  {BRUSH_TOOLS.map((tool) => {
+                    const Icon = tool.icon;
+                    return (
+                      <Button
+                        key={tool.id}
+                        size="sm"
+                        variant={currentTool.type === tool.id ? 'default' : 'ghost'}
+                        onClick={() => handleToolSelect(tool.id)}
+                        className="flex flex-col items-center gap-1 h-auto py-2"
+                        title={tool.description}
+                      >
+                        <Icon className="w-5 h-5" />
+                        <span className="text-xs">{tool.name}</span>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Gradient Brushes */}
+              <div>
+                <h3 className="text-sm font-semibold mb-3 text-gray-400">Gradient Brushes</h3>
+                <div className="grid grid-cols-3 gap-2">
+                  {GRADIENT_TOOLS.map((tool) => {
+                    const Icon = tool.icon;
+                    return (
+                      <Button
+                        key={tool.id}
+                        size="sm"
+                        variant={currentTool.type === tool.id ? 'default' : 'ghost'}
+                        onClick={() => handleToolSelect(tool.id)}
+                        className="flex flex-col items-center gap-1 h-auto py-2"
+                        title={tool.description}
+                      >
+                        <Icon className="w-5 h-5" />
+                        <span className="text-xs">{tool.name}</span>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Particle Brushes */}
+              <div>
+                <h3 className="text-sm font-semibold mb-3 text-gray-400">Particle Brushes</h3>
+                <div className="grid grid-cols-3 gap-2">
+                  {PARTICLE_TOOLS.map((tool) => {
                     const Icon = tool.icon;
                     return (
                       <Button
@@ -328,6 +543,22 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
                 </div>
               </div>
 
+              {/* Font Selection */}
+              <div>
+                <h3 className="text-sm font-semibold mb-3 text-gray-400">Font</h3>
+                <select
+                  value={selectedFont}
+                  onChange={(e) => setSelectedFont(e.target.value)}
+                  className="w-full bg-gray-800 border border-gray-600 rounded px-3 py-2 text-white text-sm"
+                >
+                  {FONT_OPTIONS.map((font) => (
+                    <option key={font} value={font} style={{ fontFamily: font }}>
+                      {font}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {/* Color Picker */}
               <div>
                 <h3 className="text-sm font-semibold mb-3 text-gray-400">Color</h3>
@@ -349,18 +580,41 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
                     />
                   </div>
                   
-                  <div className="grid grid-cols-5 gap-2">
-                    {COLOR_PALETTE.map((color) => (
-                      <button
-                        key={color}
-                        className={`w-full aspect-square rounded border-2 ${
-                          currentTool.color === color ? 'border-white' : 'border-gray-600'
-                        }`}
-                        style={{ backgroundColor: color }}
-                        onClick={() => handleColorChange(color)}
-                      />
-                    ))}
+                  {/* Quick Colors - 5x2 grid */}
+                  <div>
+                    <h4 className="text-xs font-medium mb-2 text-gray-500">Quick Colors</h4>
+                    <div className="grid grid-cols-5 gap-1">
+                      {COLOR_PALETTE.slice(0, 10).map((color) => (
+                        <button
+                          key={color}
+                          className={`w-full aspect-square rounded border-2 ${
+                            currentTool.color === color ? 'border-white' : 'border-gray-600'
+                          }`}
+                          style={{ backgroundColor: color }}
+                          onClick={() => handleColorChange(color)}
+                        />
+                      ))}
+                    </div>
                   </div>
+
+                  {/* Recent Colors - 5x2 grid */}
+                  {recentColors.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-medium mb-2 text-gray-500">Recent Colors</h4>
+                      <div className="grid grid-cols-5 gap-1">
+                        {recentColors.slice(0, 10).map((color, index) => (
+                          <button
+                            key={`recent-${index}`}
+                            className={`w-full aspect-square rounded border-2 ${
+                              currentTool.color === color ? 'border-white' : 'border-gray-600'
+                            }`}
+                            style={{ backgroundColor: color }}
+                            onClick={() => handleColorChange(color)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <Button
                     size="sm"
@@ -417,7 +671,7 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
                   {STICKER_PRESETS.map((sticker) => (
                     <button
                       key={sticker.id}
-                      className="aspect-square flex items-center justify-center text-3xl bg-gray-800 hover:bg-gray-700 rounded transition-colors"
+                      className="aspect-square flex items-center justify-center text-2xl bg-gray-800 hover:bg-gray-700 rounded transition-colors"
                       onClick={() => handleAddSticker(sticker.emoji)}
                       title={sticker.name}
                     >
@@ -433,6 +687,20 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
                   <Upload className="w-4 h-4 mr-2" />
                   Upload Image
                 </Button>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-semibold mb-3 text-gray-400">Quick Actions</h3>
+                <div className="space-y-2">
+                  <Button size="sm" variant="outline" className="w-full" onClick={handleFillBackground}>
+                    <Droplet className="w-4 h-4 mr-2" />
+                    Fill Background
+                  </Button>
+                  <Button size="sm" variant="outline" className="w-full" onClick={handleAddText}>
+                    <Type className="w-4 h-4 mr-2" />
+                    Add Text
+                  </Button>
+                </div>
               </div>
             </div>
           </ScrollArea>
@@ -452,11 +720,32 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
           {[...layers].reverse().map((layer) => (
             <div
               key={layer.id}
-              className={`p-2 rounded ${
+              className={`p-2 rounded relative ${
                 currentLayer === layer.id ? 'bg-gray-700' : 'bg-gray-800'
-              }`}
+              } ${draggedLayer === layer.id ? 'opacity-50' : ''}`}
+              draggable
+              onDragStart={(e) => handleLayerDragStart(e, layer.id)}
+              onDragOver={handleLayerDragOver}
+              onDrop={(e) => handleLayerDrop(e, layer.id)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setShowLayerContextMenu(layer.id);
+              }}
             >
               <div className="flex items-center gap-2">
+                {/* Layer Preview Icon */}
+                <div className="w-8 h-8 bg-gray-600 rounded flex items-center justify-center">
+                  {layer.snapshot ? (
+                    <img 
+                      src={layer.snapshot} 
+                      alt={layer.name}
+                      className="w-6 h-6 object-cover rounded"
+                    />
+                  ) : (
+                    <div className="w-4 h-4 bg-gray-500 rounded"></div>
+                  )}
+                </div>
+
                 <button
                   onClick={() => handleToggleVisibility(layer.id)}
                   className="text-gray-400 hover:text-white"
@@ -512,6 +801,59 @@ export const DrawingSidebar: React.FC<DrawingSidebarProps> = ({
                     step={1}
                     className="w-full"
                   />
+                  
+                  <div className="flex gap-2 mt-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleCaptureLayerSnapshot(layer.id)}
+                      className="flex-1 text-xs"
+                    >
+                      <Download className="w-3 h-3 mr-1" />
+                      Snapshot
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDuplicateLayer(layer.id)}
+                      className="flex-1 text-xs"
+                    >
+                      <Plus className="w-3 h-3 mr-1" />
+                      Duplicate
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Context Menu */}
+              {showLayerContextMenu === layer.id && (
+                <div className="absolute right-0 top-full mt-1 bg-gray-700 border border-gray-600 rounded shadow-lg z-10">
+                  <button
+                    onClick={() => handleCaptureLayerSnapshot(layer.id)}
+                    className="w-full px-3 py-2 text-left text-sm hover:bg-gray-600 flex items-center gap-2"
+                  >
+                    <Download className="w-4 h-4" />
+                    Capture Snapshot
+                  </button>
+                  <button
+                    onClick={() => handleDuplicateLayer(layer.id)}
+                    className="w-full px-3 py-2 text-left text-sm hover:bg-gray-600 flex items-center gap-2"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Duplicate Layer
+                  </button>
+                  {layers.length > 1 && (
+                    <button
+                      onClick={() => {
+                        handleDeleteLayer(layer.id);
+                        setShowLayerContextMenu(null);
+                      }}
+                      className="w-full px-3 py-2 text-left text-sm hover:bg-gray-600 flex items-center gap-2 text-red-400"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Delete Layer
+                    </button>
+                  )}
                 </div>
               )}
             </div>

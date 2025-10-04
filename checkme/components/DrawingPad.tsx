@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DrawingCanvas, Layer, DrawingTool } from './DrawingCanvas';
-import { DrawingSidebar } from './DrawingSidebar';
 
 export const DrawingPad: React.FC = () => {
   const [currentTool, setCurrentTool] = useState<DrawingTool>({
@@ -30,26 +29,33 @@ export const DrawingPad: React.FC = () => {
     setCanRedo(redo);
   };
 
+  // Expose drawing state globally for CategoryToolbar access
+  useEffect(() => {
+    console.log('DrawingPad: Exposing state, currentTool:', currentTool);
+    (window as any).drawingPad = {
+      setCurrentTool: (newTool: any) => {
+        console.log('DrawingPad: setCurrentTool called with:', newTool);
+        setCurrentTool(newTool);
+      },
+      setLayers,
+      setCurrentLayer,
+      currentTool,
+      layers,
+      currentLayer,
+      canUndo,
+      canRedo
+    };
+    console.log('DrawingPad: Global state exposed, drawingPad available:', !!(window as any).drawingPad);
+  }, [currentTool, layers, currentLayer, canUndo, canRedo]);
+
   return (
-    <div className="flex w-full h-full bg-gray-100">
-      <div className="flex-1 relative">
-        <DrawingCanvas
-          currentTool={currentTool}
-          currentLayer={currentLayer}
-          layers={layers}
-          onLayersChange={setLayers}
-          onHistoryChange={handleHistoryChange}
-        />
-      </div>
-      <DrawingSidebar
+    <div className="w-full h-full bg-gray-100">
+      <DrawingCanvas
         currentTool={currentTool}
-        onToolChange={setCurrentTool}
-        layers={layers}
         currentLayer={currentLayer}
+        layers={layers}
         onLayersChange={setLayers}
-        onLayerChange={setCurrentLayer}
-        canUndo={canUndo}
-        canRedo={canRedo}
+        onHistoryChange={handleHistoryChange}
       />
     </div>
   );
