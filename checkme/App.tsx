@@ -4,7 +4,6 @@ import { Trophy, ChevronDown, FolderOpen } from 'lucide-react';
 import { ChatProvider } from './contexts/ChatContext';
 import { FeatureType } from './components/FloatingToolbar';
 import { UnifiedChatPopout } from './components/UnifiedChatPopout';
-import { LyricsEditor } from './components/LyricsEditor';
 import { ProjectDrawer } from './components/ProjectDrawer';
 import { CategoryToolbar } from './components/CategoryToolbar';
 import { ProjectsSidebar } from './components/ProjectsSidebar';
@@ -45,6 +44,7 @@ import { DCPPage } from './components/DCPPage';
 import { NewsPage } from './components/NewsPage';
 import { LiveChatPanel } from './components/LiveChatPanel';
 import TopNav from './components/TopNav';
+import { DrawingPad } from './components/DrawingPad';
 
 interface Project {
   id: string;
@@ -79,9 +79,6 @@ export default function App() {
   // New feature states
   const [isRhymeHighlightActive, setIsRhymeHighlightActive] = useState(false);
   const [isDrawingActive, setIsDrawingActive] = useState(false);
-  const [selectedColor, setSelectedColor] = useState('#60A5FA');
-  const [brushSize, setBrushSize] = useState(3);
-  const [selectedTool, setSelectedTool] = useState<'brush' | 'pencil' | 'highlighter' | 'eraser'>('brush');
 
   // New UI states
   const [isProjectsSidebarOpen, setIsProjectsSidebarOpen] = useState(false);
@@ -370,24 +367,6 @@ export default function App() {
     setIsDrawingActive(!isDrawingActive);
   };
 
-  const handleDrawingStart = () => {
-    // Position drawing palette near cursor
-    // Drawing palette positioning can be implemented later
-  };
-
-  const handleDrawingUndo = () => {
-    // Call the undo function exposed by LyricsEditor
-    if ((window as any).undoDrawing) {
-      (window as any).undoDrawing();
-    }
-  };
-
-  const handleDrawingClear = () => {
-    // Call the clear function exposed by LyricsEditor
-    if ((window as any).clearDrawing) {
-      (window as any).clearDrawing();
-    }
-  };
 
   const handleBpmChange = (newBpm: number) => {
     setBpm(newBpm);
@@ -449,10 +428,6 @@ export default function App() {
     setIsDrawingActive(false);
   };
 
-  // Handle background click to close overlays
-  const handleOverlayBackgroundClick = (featureType: string) => {
-    // Overlay background click functionality can be implemented later
-  };
 
   // Render different pages
   const renderCurrentPage = () => {
@@ -474,28 +449,7 @@ export default function App() {
       case 'news':
         return <NewsPage onNavigate={handleNavigate} />;
       case 'pad':
-            return (
-              <div
-                ref={padContainerRef}
-                className="pad-container flex-1 relative transition-all duration-1000 h-full"
-              >
-            <main className="h-full p-6 relative">
-              <LyricsEditor 
-                isRhymeHighlightEnabled={isRhymeHighlightActive}
-                isDrawingMode={isDrawingActive}
-                onDrawingStart={handleDrawingStart}
-                showStats={false}
-                selectedColor={selectedColor}
-                brushSize={brushSize}
-                selectedTool={selectedTool}
-                onUndo={handleDrawingUndo}
-                onClearDrawing={handleDrawingClear}
-              />
-              
-              {/* ProStickerModule will be dynamically loaded */}
-            </main>
-          </div>
-        );
+        return <DrawingPad />;
       default:
         return <CommunityHub onNavigate={handleNavigate} onOpenFeature={openFeature} />;
     }

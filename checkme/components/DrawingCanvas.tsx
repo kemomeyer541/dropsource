@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Canvas, FabricObject, PencilBrush, CircleBrush, SprayBrush, PatternBrush } from 'fabric';
+import { Canvas, FabricObject, PencilBrush, CircleBrush, SprayBrush, PatternBrush, Rect, Circle, Triangle, Line, IText } from 'fabric';
 
 export interface Layer {
   id: string;
@@ -159,7 +159,6 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
 
       switch (currentTool.type) {
         case 'rect':
-          const { Rect } = require('fabric');
           shape = new Rect({
             ...commonProps,
             width: 0,
@@ -167,14 +166,12 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           });
           break;
         case 'circle':
-          const { Circle } = require('fabric');
           shape = new Circle({
             ...commonProps,
             radius: 0
           });
           break;
         case 'triangle':
-          const { Triangle } = require('fabric');
           shape = new Triangle({
             ...commonProps,
             width: 0,
@@ -182,7 +179,6 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           });
           break;
         case 'line':
-          const { Line } = require('fabric');
           shape = new Line([x, y, x, y], {
             ...commonProps,
             fill: undefined
@@ -274,7 +270,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
 
     const objects = canvas.getObjects();
     
-    layers.forEach((layer, index) => {
+    layers.forEach((layer) => {
       const layerObjects = objects.filter((obj: any) => obj.layerId === layer.id);
       layerObjects.forEach(obj => {
         obj.set({
@@ -289,7 +285,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   }, [layers, currentTool]);
 
   const saveToHistory = (canvas: Canvas) => {
-    const json = JSON.stringify(canvas.toJSON(['layerId']));
+    const json = JSON.stringify((canvas as any).toJSON(['layerId']));
     const newHistory = history.slice(0, historyStep + 1);
     newHistory.push(json);
     setHistory(newHistory);
@@ -338,21 +334,21 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
         if (!canvas) return null;
         return canvas.toDataURL({
           format: 'png',
-          quality: 1
+          quality: 1,
+          multiplier: 1
         });
       },
       addText: (text: string) => {
         const canvas = fabricCanvasRef.current;
         if (!canvas) return;
 
-        const { IText } = require('fabric');
         const textObj = new IText(text, {
           left: 100,
           top: 100,
           fill: currentTool.color,
           fontSize: currentTool.size * 4,
           layerId: currentLayer
-        });
+        } as any);
 
         canvas.add(textObj);
         canvas.setActiveObject(textObj);

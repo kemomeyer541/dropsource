@@ -11,8 +11,6 @@ import {
   MousePointer2,
   Sparkles,
   Droplet,
-  Image,
-  Layers,
   Plus,
   Eye,
   EyeOff,
@@ -23,7 +21,6 @@ import {
   Upload,
   Undo,
   Redo,
-  Move,
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
